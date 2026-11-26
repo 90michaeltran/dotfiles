@@ -1,73 +1,101 @@
-#!/bin/bash
+#!/usr/bin/env bash
 ############################
-# .make.sh
-# This script creates symlinks from the home directory to any desired dotfiles in ~/dotfiles
+# Sets up a Mac from ~/dotfiles. Safe to re-run: installs what's missing,
+# upgrades Homebrew formulae, and symlinks configs. Anything already in the
+# way of a symlink is moved to ~/dotfiles_old/<timestamp>/, never deleted.
 ############################
+set -euo pipefail
 
-########## Variables
+DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+BACKUP_DIR="$HOME/dotfiles_old/$(date +%Y%m%d-%H%M%S)"
 
-dir=~/dotfiles                    # dotfiles directory
-olddir=~/dotfiles_old             # old dotfiles backup directory
-homedir=~/
-files="vimrc vim zshrc gitconfig"    # list of files/folders to symlink in homedir
-OS=$(uname)
+FORMULAE=(cmake fzf pyenv git-lfs gh)
+CASKS=(
+  "hammerspoon:Hammerspoon"
+  "karabiner-elements:Karabiner-Elements"
+)
+LINKS=(
+  "zshrc:$HOME/.zshrc"
+  "vimrc:$HOME/.vimrc"
+  "vim:$HOME/.vim"
+  "gitconfig:$HOME/.gitconfig"
+  "hammerspoon:$HOME/.hammerspoon"
+  "karabiner:$HOME/.config/karabiner"
+  "vscode/keybindings.json:$HOME/Library/Application Support/Code/User/keybindings.json"
+)
 
-##########
+log() { printf '\n==> %s\n' "$*"; }
 
-# Ask the user if they have installed the dependencies
-while true; do
-    read -p "Have you installed the required dependencies, defined in the README? [y/n] " yn
-    case $yn in
-        [Yy]* ) break;;
-        [Nn]* ) echo "Please install the required dependencies, and run ./install.sh again"; exit;;
-        * ) echo "Please answer yes or no.";;
-    esac
-done
+link() {
+  local src="$DOTFILES/$1" dst="$2"
+  if [ -L "$dst" ] && [ "$(readlink "$dst")" = "$src" ]; then
+    echo "ok      $dst"
+    return
+  fi
+  if [ -e "$dst" ] || [ -L "$dst" ]; then
+    mkdir -p "$BACKUP_DIR"
+    mv "$dst" "$BACKUP_DIR/"
+    echo "backup  $dst -> $BACKUP_DIR/"
+  fi
+  mkdir -p "$(dirname "$dst")"
+  ln -s "$src" "$dst"
+  echo "linked  $dst -> $src"
+}
 
-# If OS is Darwin, install vim with Python bindings from Brew and install Cmake
-if [ $OS = "Darwin" ]; then
-    echo "Identified system as $OS"
-    echo "Checking for Homebrew"
-    BREW_INSTALLED=$(brew -v | sed 's/\(Homebrew*\).*/\1/')
-    if [[ "${BREW_INSTALLED}" = *"Homebrew"* ]]; then \
-        echo -e "Homebrew is installed, will proceed with updating it\n"
-        brew update
-    else
-        echo "Homebrew is missing, will proceed with the installation\n"
-        ruby -e "$$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/master/install)"
-    fi
-    echo -e "\nInstalling Cmake with Homebrew\n"
-    brew install cmake
-    echo -e "\nInstalling vim with Python 2 through Homebrew\n"
-    # brew vim —-with-python@2
-    brew install vim
-elif [ $OS = "Linux" ]; then
-    echo "Identified system as $OS"
-    echo -e "\nInstalling Cmake\n"
-    sudo apt-get install build-essential cmake
-    echo -e "\nInstalling the correct Python headers\n"
-    sudo apt-get install python-dev python3-dev
+if [ "$(uname)" != "Darwin" ]; then
+  echo "This script only supports macOS." >&2
+  exit 1
 fi
 
-# create dotfiles_old in homedir
-echo "Creating $olddir for backup of any existing dotfiles in ~"
-mkdir -p $olddir
-echo "...done"
+log "Homebrew"
+if [ -x /opt/homebrew/bin/brew ]; then
+  BREW=/opt/homebrew/bin/brew
+elif [ -x /usr/local/bin/brew ]; then
+  BREW=/usr/local/bin/brew
+else
+  /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+  BREW=/opt/homebrew/bin/brew
+fi
+eval "$("$BREW" shellenv)"
+brew update
 
-# change to the dotfiles directory
-echo "Changing to the $dir directory"
-cd $dir
-echo "...done"
+log "Formulae (installs missing, upgrades outdated)"
+brew install "${FORMULAE[@]}"
 
-# move any existing dotfiles in homedir to dotfiles_old directory, then create symlinks
-for file in $files; do
-    echo "Moving any existing dotfiles from ~ to $olddir"
-    mv ~/.$file ~/dotfiles_old/
-    echo "Creating symlink to $file in home directory."
-    ln -s $dir/$file ~/.$file
+log "Apps"
+for entry in "${CASKS[@]}"; do
+  cask="${entry%%:*}" app="${entry#*:}"
+  if [ -d "/Applications/$app.app" ]; then
+    echo "ok      $app (updates itself)"
+  else
+    brew install --cask "$cask"
+  fi
 done
-echo -e "\nNow source the moved zshrc by running 'source ~/.zshrc'"
-echo -e "\nUsing vim, open ~/.vim/plugged/autoload/plug.vim and run the command :PlugInstall"
-echo -e "\nThen, compile YCM with semantic support for C-family languages by running:\n"
-echo -e "   cd ~/.vim/plugged/YouCompleteMe"
-echo -e "   ./install.py --clang-completer\n"
+
+log "oh-my-zsh"
+if [ -d "$HOME/.oh-my-zsh" ]; then
+  echo "ok      ~/.oh-my-zsh (updates itself)"
+else
+  RUNZSH=no KEEP_ZSHRC=yes sh -c "$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
+fi
+
+log "Symlinks"
+for entry in "${LINKS[@]}"; do
+  link "${entry%%:*}" "${entry#*:}"
+done
+
+log "Vim plugins"
+vim -E -s -u "$HOME/.vimrc" +'PlugInstall --sync' +qa || echo "PlugInstall reported errors; open vim and run :PlugInstall"
+
+log "Starting apps"
+launchctl kickstart -k "gui/$(id -u)/org.pqrs.service.agent.karabiner_console_user_server" 2>/dev/null || true
+open -g -a Karabiner-Elements
+open -g -a Hammerspoon
+
+cat <<'EOF'
+
+Done. On a new Mac, grant these once in System Settings > Privacy & Security:
+  - Accessibility: Hammerspoon
+  - Input Monitoring + driver extension: Karabiner-Elements
+Then open a new terminal (or run: source ~/.zshrc).
+EOF

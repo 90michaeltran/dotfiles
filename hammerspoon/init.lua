@@ -1,3 +1,5 @@
+hs.autoLaunch(true)
+
 -- -- Maps mouse button 3 (usually middle button) to Control+Up Arrow.
 -- mouseButtonTap = hs.eventtap.new({hs.eventtap.event.types.otherMouseDown, hs.eventtap.event.types.mouseDown}, function(event)
 --     local btn = event:getProperty(hs.eventtap.event.properties['mouseEventButtonNumber'])
@@ -12,7 +14,6 @@
 --     elseif btn == 3 then
 --         hs.eventtap.keyStroke({'alt', 'shift'}, 'k')
 --         return true -- suppress original event
---     end
 --     return false
 -- end)
 -- mouseButtonTap:start()

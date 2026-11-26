@@ -2,11 +2,15 @@
 [
     {
         "key": "shift+cmd+enter",
-        "command": "workbench.action.maximizeEditor",
+        "command": "workbench.action.minimizeOtherEditors",
     },
+    // {
+    //     "key": "shift+cmd+enter",
+    //     "command": "workbench.action.maximizeEditor",
+    // },
     {
         // note the additional `ctrl` here since we don't have a context to know if the editor is maximized
-        "key": "ctrl+shift+cmd+enter",  
+        "key": "ctrl+shift+cmd+enter",
         "command": "workbench.action.evenEditorWidths",
     },
     // {

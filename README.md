@@ -1,20 +1,17 @@
 # dotfiles
 
-## Prerequisites
-### oh-my-zsh
-Follow installation instructions for oh-my-zsh from https://github.com/robbyrussell/oh-my-zsh
-
-### vim-plug
-Follow installation instructions of vim-plug from https://github.com/junegunn/vim-plug
-
 ## Installation
-This is meant to be cloned in the home directory
+Clone into the home directory and run the installer:
 
-Run `./install.sh` from `~/dotfiles`
+```
+git clone git@github-personal:90michaeltran/dotfiles.git ~/dotfiles
+~/dotfiles/install.sh
+```
 
-Move to the home directory and open `.vimrc` with vim. 
+`install.sh` is safe to re-run. It installs Homebrew, the formulae and apps listed at the top of the script, and oh-my-zsh if missing, then symlinks every config (zsh, vim, git, Hammerspoon, Karabiner, VS Code keybindings) into place. Anything already in the way is moved to `~/dotfiles_old/<timestamp>/`.
 
-Run the command `PlugInstall` (More information can be found at https://github.com/junegunn/vim-plug)
+On a new Mac, grant once in System Settings > Privacy & Security:
+- Accessibility: Hammerspoon
+- Input Monitoring and the driver extension: Karabiner-Elements
 
-## Visual Studio Code
-After installing Visual Studio Code, open the `keybindings.json` and replace the contents with those defined in `../dotfiles/vscode/keybindings.json`
+The `github-personal` host alias needs a matching entry in `~/.ssh/config` pointing at your personal key. On a fresh machine without it, clone over HTTPS instead.

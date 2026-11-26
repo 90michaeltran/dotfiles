@@ -1,5 +1,18 @@
 [user]
     user = Michael Tran
-    email = 90michaeltran@gmail.com
+	email = michael.tran@hu.ma.ne
+	name = Mike Tran
 [alias]
     lall = log --color --graph --decorate --all --oneline
+[filter "lfs"]
+	clean = git-lfs clean -- %f
+	smudge = git-lfs smudge -- %f
+	process = git-lfs filter-process
+	required = true
+[url "ssh://git@github.com/"]
+  insteadOf = https://github.com/
+[url "ssh://git@github.azc.ext.hp.com/"]
+	insteadOf = https://github.azc.ext.hp.com/
+[credential "https://github.azc.ext.hp.com"]
+	helper = 
+	helper = !/opt/homebrew/bin/gh auth git-credential
