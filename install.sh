@@ -8,11 +8,24 @@ set -euo pipefail
 
 DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKUP_DIR="$HOME/dotfiles_old/$(date +%Y%m%d-%H%M%S)"
+RECTANGLE_PLIST="$DOTFILES/rectangle/com.knollsoft.Rectangle.plist"
+
+if [ "${1:-}" = "--export-rectangle" ]; then
+  defaults export com.knollsoft.Rectangle "$RECTANGLE_PLIST"
+  plutil -convert xml1 "$RECTANGLE_PLIST"
+  for key in "NSStatusItem Preferred Position Item-0" "NSWindow Frame SUUpdateAlert" \
+             SULastCheckTime SUHasLaunchedBefore lastVersion internalTilingNotified; do
+    plutil -remove "$key" "$RECTANGLE_PLIST" 2>/dev/null || true
+  done
+  echo "exported Rectangle settings to $RECTANGLE_PLIST"
+  exit 0
+fi
 
 FORMULAE=(cmake fzf pyenv git-lfs gh)
 CASKS=(
   "hammerspoon:Hammerspoon"
   "karabiner-elements:Karabiner-Elements"
+  "rectangle:Rectangle"
 )
 LINKS=(
   "zshrc:$HOME/.zshrc"
@@ -84,6 +97,13 @@ for entry in "${LINKS[@]}"; do
   link "${entry%%:*}" "${entry#*:}"
 done
 
+log "Rectangle settings"
+# Rectangle keeps settings in macOS preferences, not a file, so they're imported
+# rather than symlinked. Save local changes first with: ./install.sh --export-rectangle
+if pkill -x Rectangle 2>/dev/null; then sleep 1; fi
+defaults import com.knollsoft.Rectangle "$RECTANGLE_PLIST"
+echo "imported $RECTANGLE_PLIST"
+
 log "Vim plugins"
 vim -E -s -u "$HOME/.vimrc" +'PlugInstall --sync' +qa || echo "PlugInstall reported errors; open vim and run :PlugInstall"
 
@@ -91,11 +111,13 @@ log "Starting apps"
 launchctl kickstart -k "gui/$(id -u)/org.pqrs.service.agent.karabiner_console_user_server" 2>/dev/null || true
 open -g -a Karabiner-Elements
 open -g -a Hammerspoon
+open -g -a Rectangle
 
 cat <<'EOF'
 
 Done. On a new Mac, grant these once in System Settings > Privacy & Security:
   - Accessibility: Hammerspoon
   - Input Monitoring + driver extension: Karabiner-Elements
+  - Accessibility: Rectangle
 Then open a new terminal (or run: source ~/.zshrc).
 EOF
