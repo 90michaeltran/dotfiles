@@ -1,0 +1,42 @@
+{
+    "profiles": [
+        {
+            "complex_modifications": {
+                "rules": [
+                    {
+                        "description": "Option+J/K to F17/F18",
+                        "manipulators": [
+                            {
+                                "from": {
+                                    "key_code": "j",
+                                    "modifiers": { "mandatory": ["option"] }
+                                },
+                                "to": [{ "key_code": "left_arrow", "modifiers": ["control"] }],
+                                "type": "basic"
+                            },
+                            {
+                                "from": {
+                                    "key_code": "k",
+                                    "modifiers": { "mandatory": ["option"] }
+                                },
+                                "to": [{ "key_code": "right_arrow", "modifiers": ["control"] }],
+                                "type": "basic"
+                             },
+                             {
+                                 "from": {
+                                     "key_code": "p",
+                                     "modifiers": { "mandatory": ["option"] }
+                                 },
+                                 "to": [{ "key_code": "up_arrow", "modifiers": ["control"] }],
+                                 "type": "basic"
+                            }
+                        ]
+                    }
+                ]
+            },
+            "name": "Default profile",
+            "selected": true,
+            "virtual_hid_keyboard": { "keyboard_type_v2": "ansi" }
+        }
+    ]
+}
